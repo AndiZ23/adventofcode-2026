@@ -33,17 +33,15 @@ def count_square(forest: list):
       points_set.add((i+step,j))
       points_set.add((i+step, j+step))
       if len(points_set) == 4 and points_set.issubset(tree_points):
-        # print(i, j)
-        # print((i, j+step))
-        # print((i+step,j))
-        # print((i+step, j+step))
-        # print(points_set)
         count += 1
 
   return count
 
 
 for f in os.scandir('.'):
-  if f.is_file and f.name.startswith('input-f'):
+  if f.is_file and f.name.startswith('input-'):
     forest = read_input(f.name)
     print(f'{f.name}: {count_square(forest)}')
+
+forest = read_input("../input-full")
+print(f'{f.name}: {count_square(forest)}')
