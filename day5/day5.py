@@ -6,7 +6,7 @@ input = "[oct] [0->7] [1->9] [bksp] [*9] [/2] [4] [9] [*8]"
 
 # starting buttons that give a non-zero : [0->non_zero] or [non_zero]
 VALID_FIRST_REGEX = re.compile(r'\[([1-9]+)\]|\[0->([1-9])\]')
-A_REGEX = re.compile(r'\[([1-9]+)\]')   # [A]
+A_REGEX = re.compile(r'\[([0-9]+)\]')   # [A]
 REPLACE_REGEX = re.compile(r'\[(\d)->(\d)\]') # [A->B]
 MULTIPLY_REGEX = re.compile(r'\[\*(\d)\]')
 DIVIDE_REGEX = re.compile(r'\[\/(\d)\]')
