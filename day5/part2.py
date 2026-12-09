@@ -2,6 +2,7 @@ import re
 from itertools import product
 
 input_example = "[9] [*9] [/2] [1->9] [oct] [bksp]" # answer: 4268
+input_small = "[9] [*9] [bksp]"
 input = "[oct] [0->7] [1->9] [bksp] [*9] [/2] [4] [9] [*8]"
 
 # starting buttons that give a non-zero : [0->non_zero] or [non_zero]
@@ -20,85 +21,92 @@ def parse_buttons(input):
     buttons.append(btn)
     if VALID_FIRST_REGEX.match(btn):
       btn1_options.append(btn)
+
   return buttons, btn1_options
 
-def under_4_digits(num: int):
-  return len(str(num))<=4
+def over_4_digits(num: int):
+  return len(str(num))>4
 
-# calculate one series of button presses
-def calculate(operations: list, valid_1st_btns: list):
-  # operaions: an iterable consist of any number of btn presses, order starts from 0
-  result = 0
-  for btn in operations:
-    if result == 0: # usually 1st btn
-      if btn not in valid_1st_btns:
-        return 0
+# calculate the result of a starting number with one btn press
+def calculate(starting_num: int, btn: str): 
+  result = 0 
+  if m := A_REGEX.match(btn):
+    result = int(str(starting_num) + str(m.group(1)))
+  elif m := REPLACE_REGEX.match(btn):
+    old, new = m.group(1, 2)
+    result = int(str(starting_num).replace(old, new))
+  elif m := MULTIPLY_REGEX.match(btn):
+    result = starting_num * int(m.group(1))
+  elif m := DIVIDE_REGEX.match(btn):
+    result = starting_num // int(m.group(1))
+  elif 'oct' in btn:
+    result = int(format(starting_num, 'o'))
+  elif 'bksp' in btn:
+    bk = str(starting_num)[:-1]
+    if bk == '':
+      result = 0
+    else:
+      result = int(str(starting_num)[:-1])
 
-      result += int(VALID_FIRST_REGEX.match(btn).group()[-2:-1])
-      continue
-    
-    # following btn presses
-    if m := A_REGEX.match(btn):
-      new_res = int(str(result) + str(m.group(1)))
-      if under_4_digits(new_res):
-        result = new_res
-    elif m := REPLACE_REGEX.match(btn):
-      old, new = m.group(1, 2)
-      result = int(str(result).replace(old, new))
-    elif m := MULTIPLY_REGEX.match(btn):
-      new_res = result * int(m.group(1))
-      if under_4_digits(new_res):
-        result = new_res
-    elif m := DIVIDE_REGEX.match(btn):
-      result //= int(m.group(1))
-    elif 'oct' in btn:
-      new_res = int(format(result, 'o'))
-      if under_4_digits(new_res):
-        result = new_res
-    elif 'bksp' in btn:
-      bk = str(result)[:-1]
-      if bk == '':
-        result = 0
-      else:
-        result = int(str(result)[:-1])
-
+  if over_4_digits(result):
+    result = starting_num
   return result
 
-# find all distinct numbers calculated by up to 3 buttons push, a button can be pressed repeatly
-def get_all_combos(all_btns:list, valid_1st_btns: list):
-  combos = []
-  # singles
-  combos.append(list(valid_1st_btns)) # singles
-  # doubles
-  doubles = []
-  for b1 in valid_1st_btns:
-    for b2 in all_btns:
-      doubles.append((b1, b2))
-  combos.append(doubles)
+def sum_all_results(all_btns:list, valid_1st_btns: list):
+  results = set() 
 
-  # triples
-  triples = []
-  last2_btns = list(product(all_btns, repeat=2))
-  for b1 in valid_1st_btns:
-    for tuple_b2_3 in last2_btns:
-      b2, b3 = tuple_b2_3
-      triples.append((b1, b2, b3))
-  combos.append(triples)
+  # singles
+  for btn1 in valid_1st_btns:
+    res = calculate(0, btn1)
+    results.add(res)
+
+  total = sum(results)
+  last_round_set = {}
+
+  # more than 1 presses
+  while True:
+    if len(last_round_set) == len(results):
+      break
+
+    last_round_set = results.copy()
+    for num in last_round_set:
+      for btn in all_btns:
+        r = calculate(num, btn)
+        if r not in results:
+          results.add(r)
+          total += r
+          print(f'#{len(results)}: r; Total: {total}')
+
+  return total
+
+  # super inefficient way that crushed my wsl
+  # num_of_presses_after_1st = 1
+  # while True: # will manually break from the loop
+  #   len_result_bf = len(results)
+  #   print(f'{1+ num_of_presses_after_1st} presses: ')
+  #   following_presses_combo = list(product(all_btns, repeat=num_of_presses_after_1st))
+  #   for b1 in valid_1st_btns:
+  #     for following_btns in following_presses_combo:
+  #       ops = (b1,) + following_btns
+  #       res = calculate(ops, valid_1st_btns)
+  #       if res not in results:
+  #         results.add(res)
+  #         total += res
+  #         print(f'Result #{len(results)}: {res}; Total: {total}')
+
+  #   print(f"Num of distinct results\n  Before: {len_result_bf}  After: {len(results)}\n")
+  #   if len_result_bf == len(results):
+  #     # if results stop growing, break off while loop
+  #     break
+  #   else:
+  #     num_of_presses_after_1st += 1
   
-  return combos
+  # return total
 
 # main 
 all_btns, valid_b1s = parse_buttons(input)
-combos = get_all_combos(all_btns, valid_b1s)
-result_set = set()
-for combo in combos: # combos: group by # of presses
-  for ops in combo: # op: each series of button presses (up to 3 btns)
-    result = calculate(ops, valid_b1s)
-    if result > 0:
-      print(ops, result)
-      result_set.add(result)
+total = sum_all_results(all_btns, valid_b1s)
 
-total = sum(result_set)
 print(total)
 
 ## temp playground
@@ -109,5 +117,4 @@ print(total)
 # last2_btns = list(product(all_btns, repeat=2))
 # print(last2_btns)
 
-# m = VALID_FIRST_REGEX.match('[0->7]')
-# print(m.group()[-2:-1])
+# print(list(product(all_btns, repeat=1)))
