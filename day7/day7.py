@@ -222,30 +222,3 @@ if solve_trail.complete:
 
 print(f'SHOVEL: {loc_dict[SHOVEL]}')
 
-# Part 2: find X
-X = 'X'
-# recursion
-def recursive_solve_trail_segment(trail_segment: SolvingTrail):
-  if trail_segment.complete:
-    solve_trail(trail_segment.trail)
-    return trail_segment
-
-  blocker = trail_segment.trail[0]
-  blocker_trail = find_solving_trail(blocker)
-  return recursive_solve_trail_segment(blocker_trail)
-
-while True:
-  X_trail = find_solving_trail(X)
-  if X_trail.complete:
-    solve_trail(X_trail)
-    break
-  
-  blocker = X_trail.trail[0]
-  blocker_trail = find_solving_trail(blocker)
-  if blocker_trail.complete:
-    solve_trail(blocker_trail)
-  else:
-    
-
-
-print(f'X: {loc_dict['X']}')
